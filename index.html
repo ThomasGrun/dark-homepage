@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Dark Space - Accueil</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap');
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+      font-family: 'Montserrat', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 0;
+    }
+
+    /* === Texte d’accueil (effet aurora) === */
+    .welcome {
+      position: absolute;
+      top: 33%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 3em;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #ffffff, #7ab6ff, #ffffff);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: aurora 10s ease-in-out infinite, fadeInMove 1.5s ease forwards;
+      margin-bottom: 50px;
+      opacity: 0;
+      transform: translate(-50%, -15px);
+      text-align: center;
+      text-shadow: 0 0 18px rgba(150,200,255,0.3);
+      z-index: 1;
+    }
+
+    @keyframes fadeInMove {
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+
+    @keyframes aurora {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* === Barre de recherche === */
+    .search-container {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 60%;
+      max-width: 600px;
+      z-index: 1;
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      border-radius: 40px;
+      padding: 14px 22px;
+      background: rgba(20, 20, 20, 0.6);
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.08);
+      transition: all 0.3s ease;
+    }
+    .search-box:hover {
+      box-shadow: 0 0 25px rgba(160, 200, 255, 0.25);
+    }
+    .search-box:focus-within {
+      box-shadow: 0 0 35px rgba(160, 200, 255, 0.5);
+      border: 1px solid rgba(200,230,255,0.65);
+      background: rgba(30, 30, 30, 0.9);
+    }
+    .search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 18px;
+      font-weight: 500;
+      padding: 6px 4px;
+      letter-spacing: 0.5px;
+
+      /* === Style Aurora sur le texte === */
+      background: linear-gradient(90deg, #ffffff, #7ab6ff, #ffffff);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: aurora 10s ease-in-out infinite;
+
+      /* === Curseur personnalisé === */
+      caret-color: #7ab6ff;
+    }
+    .search-input::placeholder {
+      background: linear-gradient(90deg, #cccccc, #7ab6ff, #cccccc);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: aurora 12s ease-in-out infinite;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+
+<!-- Texte d’accueil -->
+<div class="welcome" id="welcomeText"></div>
+
+<!-- Barre de recherche -->
+<div class="search-container">
+  <form id="searchForm" class="search-box">
+    <input id="searchInput" type="text" class="search-input" placeholder="Rechercher sur Google...">
+  </form>
+</div>
+
+<script>
+/* 🌌 Fond étoilé */
+const canvas = document.getElementById("starfield");
+const ctx = canvas.getContext("2d");
+let w, h, stars, shootingStars;
+
+function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+window.addEventListener("resize", resize);
+resize();
+
+function createStars(num) {
+  const arr = [];
+  for (let i = 0; i < num; i++) {
+    let fast = Math.random() < 0.2;
+    arr.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      size: Math.random() * 1.4 + 0.5,
+      alpha: Math.random() * 0.8 + 0.2,
+      baseAlpha: Math.random() * 0.8 + 0.2,
+      speedX: (Math.random() - 0.5) * (fast ? 0.4 : 0.03),
+      speedY: (Math.random() - 0.5) * (fast ? 0.4 : 0.02),
+      color: pickColor(),
+      glow: Math.random() < 0.05,
+      canTwinkle: Math.random() < 0.12,
+      twinkleTimer: Math.random() * 500,
+      twinkleAlpha: 0,
+    });
+  }
+  return arr;
+}
+function pickColor() {
+  const colors = ["#ffffff","#ffffff","#ffffff","#ffeedd","#ffcc88","#aaccff","#99ddff"];
+  return colors[Math.floor(Math.random() * colors.length)];
+}
+stars = createStars(420);
+shootingStars = [];
+
+function drawStars() {
+  for (let s of stars) {
+    s.x += s.speedX;
+    s.y += s.speedY;
+    if (s.y > h) s.y = 0;
+    if (s.y < 0) s.y = h;
+    if (s.x < 0) s.x = w;
+    if (s.x > w) s.x = 0;
+    s.alpha = s.baseAlpha + Math.sin(Date.now() * 0.001 + s.x) * 0.05;
+    if (s.canTwinkle) {
+      s.twinkleTimer--;
+      if (s.twinkleTimer <= 0) {
+        s.twinkleAlpha += 0.05;
+        if (s.twinkleAlpha >= 1) {
+          s.twinkleTimer = 500 + Math.random() * 1000;
+          s.twinkleAlpha = 0;
+        }
+      }
+    }
+    if (s.glow) {
+      let gradient = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.size * 6);
+      gradient.addColorStop(0, s.color);
+      gradient.addColorStop(1, "transparent");
+      ctx.fillStyle = gradient;
+      ctx.globalAlpha = (s.alpha + s.twinkleAlpha) * 0.3;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size * 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = Math.min(s.alpha + s.twinkleAlpha, 1.3);
+    ctx.fillStyle = s.color;
+    ctx.fillRect(s.x, s.y, s.size, s.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function maybeSpawnShootingStar() {
+  if (Math.random() < 0.0015) {
+    shootingStars.push({
+      x: Math.random() * w,
+      y: Math.random() * h * 0.4,
+      length: Math.random() * 350 + 150,
+      speed: Math.random() * 18 + 12,
+      angle: (Math.PI / 4) + (Math.random() * 0.4 - 0.2),
+      life: 1,
+      size: Math.random() * 2 + 1.2
+    });
+  }
+}
+function drawShootingStars() {
+  for (let i = shootingStars.length - 1; i >= 0; i--) {
+    let s = shootingStars[i];
+    let vx = Math.cos(s.angle) * s.speed;
+    let vy = Math.sin(s.angle) * s.speed;
+    s.x += vx;
+    s.y += vy;
+    s.life -= 0.01;
+    let glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, 40);
+    glow.addColorStop(0, "rgba(255,255,255,0.9)");
+    glow.addColorStop(1, "transparent");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 40, 0, Math.PI * 2);
+    ctx.fill();
+    let gradient = ctx.createLinearGradient(s.x, s.y,
+      s.x - Math.cos(s.angle) * s.length,
+      s.y - Math.sin(s.angle) * s.length);
+    gradient.addColorStop(0, "rgba(255,255,255,1)");
+    gradient.addColorStop(0.5, "rgba(255,255,255,0.6)");
+    gradient.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = s.size;
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(s.x - Math.cos(s.angle) * s.length, s.y - Math.sin(s.angle) * s.length);
+    ctx.stroke();
+    if (s.life <= 0) shootingStars.splice(i, 1);
+  }
+}
+
+function animate() {
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, w, h);
+  drawStars();
+  maybeSpawnShootingStar();
+  drawShootingStars();
+  requestAnimationFrame(animate);
+}
+animate();
+
+/* 🔍 Recherche Google */
+document.getElementById("searchForm").addEventListener("submit", function(e) {
+  e.preventDefault();
+  const query = document.getElementById("searchInput").value.trim();
+  if (query) window.location.href = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+});
+
+/* 👋 Message dynamique */
+const hours = new Date().getHours();
+const welcomeText = document.getElementById("welcomeText");
+let greeting = (hours >= 6 && hours < 18) ? "Bonjour" : "Bonsoir";
+welcomeText.textContent = `${greeting}, Thomas`;
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
